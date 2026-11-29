@@ -37,7 +37,7 @@ def special_label(
     w = season.windows
     if date_et < w.reg.date() and not is_uitzondering:
         return ("spring training", "badge")
-    if date_et >= w.new.date() and _to_dt(date_ams) > w.ps:
+    if date_et >= w.new.date() and _to_dt(date_ams) > (w.ps or w.reg):
         return (str(season.next_year), "plain")
     if date_et == w.reg.date():
         return ("opening day", "badge")
@@ -55,14 +55,16 @@ def league_short(away: str, home: str) -> str:
 
 def date_derived_phase(date_et: date, away: str, home: str, *, season: ActiveSeason) -> str | None:
     w = season.windows
+    if w.ps is None:
+        return None
     short = league_short(away, home)
-    if w.ws > w.ps and date_et >= w.ws.date():
+    if w.ws is not None and w.ws > w.ps and date_et >= w.ws.date():
         return "World Series"
-    if w.cs > w.ps and date_et >= w.cs.date():
+    if w.cs is not None and w.cs > w.ps and date_et >= w.cs.date():
         return f"{short}CS"
-    if w.ds >= w.ps and date_et >= w.ds.date():
+    if w.ds is not None and w.ds >= w.ps and date_et >= w.ds.date():
         return f"{short}DS"
-    if w.wc >= w.ps and date_et >= w.wc.date():
+    if w.wc is not None and w.wc >= w.ps and date_et >= w.wc.date():
         return f"{short} Wild Card"
     return None
 
@@ -74,7 +76,7 @@ def postseason_label(
     postseason: PostseasonData | None,
 ) -> tuple[str | None, str | None]:
     w = season.windows
-    if not (w.ps.date() <= game.date_et < w.new.date()):
+    if w.ps is None or not (w.ps.date() <= game.date_et < w.new.date()):
         return (None, None)
 
     if postseason is not None and game.hour_ams is not None:

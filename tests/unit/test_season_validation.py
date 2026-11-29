@@ -20,8 +20,12 @@ def test_load_2025_windows_ok():
 
 
 def test_load_2026_ok_without_newreg():
-    # productiedata is geldig; newreg ontbreekt (unknown) → geen fout, newreg is None
-    w = load_windows(2026)
+    # Een onbekende start van het volgende seizoen blijft toegestaan.
+    from honkbal.config.seasons import RAW_SEASONS
+
+    block = dict(RAW_SEASONS[2026])
+    block.pop("newreg", None)
+    w = load_windows(2026, {2026: block})
     assert w.newreg is None
     assert w.reg < w.ps < w.ws < w.einde
 
@@ -86,3 +90,19 @@ def test_correct_year_block_loads_ok():
     w = load_windows(2026, ok)
     assert w.reg.year == 2026
     assert w.new.year == 2027
+
+
+def test_unknown_postseason_dates_are_allowed():
+    block = _valid_block(2027)
+    for key in ("ps", "wc", "ds", "cs", "ws"):
+        del block[key]
+    w = load_windows(2027, {2027: block})
+    assert w.ps is None and w.ws is None
+
+
+def test_known_round_is_still_validated_without_postseason_start():
+    block = _valid_block(2027)
+    del block["ps"]
+    block["ws"] = "30-12-2027"  # buiten het seizoensvenster
+    with pytest.raises(ConfigError):
+        load_windows(2027, {2027: block})

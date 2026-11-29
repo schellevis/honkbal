@@ -81,6 +81,14 @@ def test_postseason_only_fetched_when_now_ge_ps(tmp_path, monkeypatch):
     assert cli_fetch.cmd_fetch(_Args(tmp_path), clock=clock) == 0
     assert calls["tv"] == 2
 
+    # Onbekende ps in 2027: geen ESPN-postseason, wel standings/odds en tv-gids.
+    before = calls.copy()
+    clock = FrozenClock(datetime(2027, 10, 5, 12, 0, tzinfo=AMSTERDAM))
+    assert cli_fetch.cmd_fetch(_Args(tmp_path), clock=clock) == 0
+    assert calls == {
+        key: count + (key != "postseason") for key, count in before.items()
+    }
+
 
 def test_partial_fetch_keeps_last_known_good(tmp_path, monkeypatch):
     # Fetch faalt onder drempel → fetcher retourneert ok=False, cache blijft (Fase 2-gedrag).

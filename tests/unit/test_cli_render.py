@@ -90,6 +90,23 @@ def test_render_with_missing_data_renders_empty_state(tmp_path):
     assert "Geen wedstrijden beschikbaar" in (out / "alles.html").read_text(encoding="utf-8")
 
 
+def test_render_2027_games_without_postseason_dates(tmp_path):
+    data_dir = tmp_path / "data"
+    data_dir.mkdir()
+    (data_dir / "all.csv").write_text(
+        "START DATE,START TIME,START TIME ET,SUBJECT\n"
+        "10/01/27,01:00 PM,01:00 PM,Mets at Phillies\n", encoding="utf-8",
+    )
+    (data_dir / "headers.json").write_text('{}', encoding="utf-8")
+    out = tmp_path / "docs"
+    rc = main(["--now", "2027-10-01T12:00:00+02:00", "render",
+               "--out", str(out), "--data-dir", str(data_dir)])
+    assert rc == 0
+    html = (out / "alles.html").read_text(encoding="utf-8")
+    assert 'data-away-team="mets"' in html
+    assert 'class="stp"' not in html  # geen verzonnen playoffronde
+
+
 def test_now_filter_excludes_past_games(tmp_path):
     """§3.2: concrete filter test — past game absent, future game present.
 

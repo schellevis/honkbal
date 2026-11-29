@@ -85,12 +85,13 @@ def test_should_render_before_showfrom_blocked_unless_uitzondering():
 
 def test_should_render_hide_blocks_overview_keeps_team():
     s = _season()
-    late = _game(20, away="Mets", home="Phillies", d=date(2027, 2, 2))
+    late = _game(20, away="Mets", home="Phillies", d=date(2027, 4, 2))
     assert should_render(late, page="alles", team_slug_q=None, season=s) is False
     assert should_render(late, page="team", team_slug_q="mets", season=s) is True
 
 
 def test_newreg_none_disables_next_season_skip():
     s = _season()
+    s = s.model_copy(update={"windows": s.windows.model_copy(update={"newreg": None})})
     g = _game(20, away="Mets", home="Phillies", d=date(2027, 1, 15), et=date(2027, 1, 15))
     assert should_render(g, page="alles", team_slug_q=None, season=s) is True

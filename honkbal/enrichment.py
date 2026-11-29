@@ -53,7 +53,7 @@ def enrich_games(
     Postseason games are intentionally not enriched: from that point on the site already has
     explicit postseason labels and every game is inherently important.
     """
-    if clock.now() >= season.windows.ps:
+    if season.windows.ps is not None and clock.now() >= season.windows.ps:
         return games
 
     st = standings or {}

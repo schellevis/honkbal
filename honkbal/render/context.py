@@ -69,9 +69,9 @@ def default_tab(
     """
     now = clock.now()
     w = season.windows
-    if now >= w.ps or now >= w.einde:
+    if (w.ps is not None and now >= w.ps) or now >= w.einde:
         return "alles"
-    if games is not None and now >= w.reg:
+    if games is not None and now >= w.reg and w.ps is not None:
         ps_date = w.ps.date()
         if not any(g.date_ams < ps_date for g in games):
             return "alles"
@@ -125,7 +125,7 @@ def build_page_context(
 
             # postseason_label retourneert de serie-stand al geformatteerd ("(x-y)") of None.
             ps_descr, ps_standing = postseason_label(g, season=season, postseason=postseason)
-            is_ps_row = w.ps.date() <= g.date_et < w.new.date()
+            is_ps_row = w.ps is not None and w.ps.date() <= g.date_et < w.new.date()
 
             if ps_descr is not None and "*" in ps_descr:
                 has_ps_footnote = True

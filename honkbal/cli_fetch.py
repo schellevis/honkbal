@@ -35,7 +35,7 @@ def cmd_fetch(args, *, clock: Clock) -> int:
             file=sys.stderr,
         )
 
-    if clock.now() < season.windows.ps:
+    if season.windows.ps is None or clock.now() < season.windows.ps:
         standings = fetch_standings(clock, data_dir=data_dir)
         if not standings.ok:
             print(
@@ -65,7 +65,7 @@ def cmd_fetch(args, *, clock: Clock) -> int:
     else:
         print("[info] buiten seizoensvenster — tv-gids-fetch overgeslagen")
 
-    if clock.now() >= season.windows.ps:
+    if season.windows.ps is not None and clock.now() >= season.windows.ps:
         ps = fetch_postseason(clock, data_dir=data_dir)
         if not ps.ok:
             print(

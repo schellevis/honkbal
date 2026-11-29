@@ -328,10 +328,17 @@ output; geen `nl_commentary`-detectiebron).
   genormaliseerd, ge-allowlist én gelogo'd.
 
 ### 4.3 Seizoenstabel + actief-seizoen-bepaling
-Per jaar (`%d-%m-%Y`). **Verplicht:** `reg`, `showfrom`, `einde`, `ps`, `wc`, `ds`, `cs`, `ws`,
-`new`, `hide`. **Optioneel:** `allstargame` (ontbreekt bv. in het 2024-blok), `newreg` (next-season
+Per jaar (`%d-%m-%Y`). **Verplicht:** `reg`, `showfrom`, `einde`, `new`, `hide`.
+**Optioneel:** `ps`, `wc`, `ds`, `cs`, `ws` (nog niet aangekondigde playoffdatums), `allstargame` (ontbreekt bv. in het 2024-blok), `newreg` (next-season
 reguliere start — mag **onbekend/None** zijn, zie §5.3), `uitzondering[]` (codes `dm`+away+home).
 `team_abbr` = 30 ESPN-abbreviaties. `dagen` (1-7 → ma..zo), `maanden` (01-12 → NL-namen).
+
+Onbekende playoffdatums worden weggelaten en intern als `None` behandeld; geen geschatte
+datums. Zonder `ps` worden ESPN-postseason-fetch, postseason-rijmarkering en ronde-labels
+overgeslagen; standings/odds-fetch en enrichment blijven beschikbaar. De standaardtab blijft
+`avond` tot `einde`; bij bekende `ps` geldt het normale postseason-gedrag. Ontbrekende
+rondedatums worden overgeslagen bij de datum-afgeleide labels. Aanwezige datums blijven strikt
+gevalideerd. `einde`, `new` en `hide` zijn interne sitegrenzen, geen MLB-wedstrijddatums.
 
 Actief-seizoen-algoritme **[LEGACY, met FIX]**:
 1. `year` = huidig jaar (`+1` als `test_next_season`).
@@ -354,8 +361,8 @@ Actief-seizoen-algoritme **[LEGACY, met FIX]**:
   *De ongeldige legacy-datum wordt **niet** in de productieconfig opgenomen; ze leeft alleen als
   testfixture om de validator te testen.*
 - Verplichte velden (zie boven) aanwezig per actief seizoen; ontbreken → harde fout.
-- **Invarianten** (`ConfigError` bij schending): `showfrom <= einde`; `reg <= ps <= einde`;
-  `ps <= wc,ds,cs,ws <= einde` (gelijke startdag tussen rondes toegestaan); `new < hide`; als
+- **Invarianten** (`ConfigError` bij schending): `showfrom <= einde`; `reg <= einde`;
+  indien bekend `reg <= ps <= einde`; bekende rondes liggen tussen `ps` (anders `reg`) en `einde` (gelijke startdag tussen rondes toegestaan); `new < hide`; als
   `newreg` aanwezig is: `new < newreg`. Datumjaren passen bij het seizoensblok.
 - Lege strings in `uitzondering` worden verwijderd.
 
@@ -775,11 +782,11 @@ score. Het was oorspronkelijk een lege toekomsthaak; vanaf de "uitgelicht-bereke
 geïmplementeerd (geen AI/ML — deterministische regels op publieke signalen).
 
 ### 11.1 Pijplijn
-1. **Fetch** (alleen vóór `season.windows.ps`): `honkbal/fetch/standings.py` haalt de MLB-StatsAPI-
+1. **Fetch** (vóór `season.windows.ps`, of zolang `ps` onbekend is): `honkbal/fetch/standings.py` haalt de MLB-StatsAPI-
    standen op en cachet genormaliseerd naar `.data/standings.json`. `honkbal/fetch/playoff_odds.py`
    leest optioneel `.data/playoff_odds.json` (genormaliseerde playoff-kansen; bron-scraper zie §11.4).
 2. **Score** (`enrich_games` → `score_game`): elke reguliere-seizoenwedstrijd krijgt een score 0..100.
-   Postseason wordt **overgeslagen** (`clock.now() >= season.windows.ps`) — daar zijn al expliciete
+   Postseason wordt **overgeslagen** zodra `ps` bekend is en `clock.now() >= season.windows.ps` — daar zijn al expliciete
    fase-labels en is elke wedstrijd inherent belangrijk.
 3. **Percentiel**: na het scoren krijgt elke gescoorde game een percentiel 0..100 binnen de
    gescoorde games van deze build (`Enrichment.percentile`). Het interessefilter (§6.9) werkt op
@@ -852,7 +859,8 @@ Vaste fixtures + verwachte uitkomsten voor minimaal:
    cache-fallback, ontbrekende velden.
 9. Service worker: installatie vanaf lege cache, update van HTML/CSS, offline-fallback.
 10. Config-validatie: ongeldige datum (`30-02`), ontbrekend verplicht veld én geschonden invariant
-    (bv. `ps > einde`) → build-fout; `newreg` afwezig (None) → geen fout, skip §5.3 vervalt.
+    (bv. `ps > einde`) → build-fout; onbekende playoffdatums → geen fout en geen geschatte
+    ronde-labels; `newreg` afwezig (None) → geen fout, skip §5.3 vervalt.
 11. Een schone CI-build zonder vooraf bestaande Actions-cache produceert alle `docs/`-bestanden.
 12. Gedeeltelijke fetch: als requests onder de minimumdrempel falen blijft de last-known-good-cache
     intact (geen lege/partiële overschrijving); `modified=refreshed` als geen `Last-Modified`.

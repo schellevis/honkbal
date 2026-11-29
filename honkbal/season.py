@@ -9,9 +9,9 @@ from honkbal.config.seasons import RAW_SEASONS
 from honkbal.config.toggles import TEST_NEXT_SEASON
 
 REQUIRED_KEYS: tuple[str, ...] = (
-    "reg", "showfrom", "einde", "ps", "wc", "ds", "cs", "ws", "new", "hide",
+    "reg", "showfrom", "einde", "new", "hide",
 )
-OPTIONAL_DATE_KEYS: tuple[str, ...] = ("newreg", "allstargame")
+OPTIONAL_DATE_KEYS: tuple[str, ...] = ("newreg", "allstargame", "ps", "wc", "ds", "cs", "ws")
 
 # In-season datums horen bij het blokjaar; next-season datums bij blokjaar + 1 (SPEC §4.3).
 IN_SEASON_KEYS: frozenset[str] = frozenset(
@@ -36,11 +36,11 @@ class SeasonWindows(BaseModel):
     reg: datetime
     showfrom: datetime
     einde: datetime
-    ps: datetime
-    wc: datetime
-    ds: datetime
-    cs: datetime
-    ws: datetime
+    ps: datetime | None = None
+    wc: datetime | None = None
+    ds: datetime | None = None
+    cs: datetime | None = None
+    ws: datetime | None = None
     new: datetime
     hide: datetime
     newreg: datetime | None = None
@@ -51,10 +51,12 @@ class SeasonWindows(BaseModel):
     def _check_invariants(self) -> SeasonWindows:
         if not (self.showfrom <= self.einde):
             raise ValueError("showfrom > einde")
-        if not (self.reg <= self.ps <= self.einde):
+        if not (self.reg <= self.einde):
+            raise ValueError("reg > einde")
+        if self.ps is not None and not (self.reg <= self.ps <= self.einde):
             raise ValueError("reg <= ps <= einde geschonden")
         for naam, ronde in (("wc", self.wc), ("ds", self.ds), ("cs", self.cs), ("ws", self.ws)):
-            if not (self.ps <= ronde <= self.einde):
+            if ronde is not None and not ((self.ps or self.reg) <= ronde <= self.einde):
                 raise ValueError(f"ronde {naam} buiten [ps, einde]")
         if not (self.new < self.hide):
             raise ValueError("new >= hide")

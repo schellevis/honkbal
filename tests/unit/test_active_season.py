@@ -58,4 +58,4 @@ def test_real_config_2026_selects_successfully():
     a = select_active_season(_clock(2026, 6, 21), RAW_SEASONS)
     assert a.year == 2026
     assert a.next_year == 2027
-    assert a.windows.newreg is None  # 2026-blok heeft geen newreg (unknown-state)
+    assert a.windows.newreg == datetime(2027, 3, 24, tzinfo=AMSTERDAM)
